@@ -1,0 +1,35 @@
+# Smart Helpdesk
+
+Multi-tenant, AI-assisted support ticket system (learning project). Specs are in `docs/`,
+build order in `docs/ROADMAP.md`, rules for AI assistants in `CLAUDE.md`.
+
+## Prerequisites
+Docker Desktop (running), Java 21 (`JAVA_HOME` must point to JDK 21), Maven, Node 20+, `uv`.
+The Supabase CLI is optional: scripts fall back to `npx supabase`.
+
+## Start / stop infrastructure
+```powershell
+.\scripts\dev-up.ps1      # Kafka, Redis, MongoDB, Qdrant + local Supabase
+.\scripts\dev-down.ps1    # stop everything (data volumes are kept)
+```
+First run may need: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+| Infra | Address |
+|---|---|
+| Kafka | localhost:9092 |
+| Redis | localhost:6379 |
+| MongoDB | localhost:27017 |
+| Qdrant | http://localhost:6333 |
+| Supabase API / Studio / mail | http://127.0.0.1:54321 / :54323 / :54324 |
+
+`supabase start` prints the anon and service_role keys. Put them in local `.env` files only.
+
+## Start the services (one terminal each)
+| Service | Command (from its folder) | Health check |
+|---|---|---|
+| ticket-service | `.\mvnw.cmd spring-boot:run` | http://localhost:8080/actuator/health |
+| notification-service | `.\mvnw.cmd spring-boot:run` | http://localhost:8081/actuator/health |
+| ai-agent | `uv sync` once, then `uv run uvicorn ai_agent.main:app --port 8000` | http://localhost:8000/health |
+| ui | `npm start` | http://localhost:3000/api/health |
+
+Tests: `.\mvnw.cmd test` (Java), `uv run pytest` (ai-agent), `npm test` (ui).

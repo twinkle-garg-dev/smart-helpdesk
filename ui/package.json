@@ -1,0 +1,13 @@
+{
+  "name": "smart-helpdesk-ui",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Smart Helpdesk UI (M0 placeholder, framework chosen in M2)",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
