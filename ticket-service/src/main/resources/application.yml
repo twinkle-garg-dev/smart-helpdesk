@@ -3,6 +3,16 @@ spring:
     name: ticket-service
   profiles:
     default: dev   # local development unless SPRING_PROFILES_ACTIVE says otherwise
+  jpa:
+    open-in-view: false            # no lazy loading after the service method returns
+    hibernate:
+      ddl-auto: validate           # Hibernate never changes the schema, only checks it (golden rule 8)
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    property-naming-strategy: SNAKE_CASE   # the API speaks snake_case (created_at, next_cursor)
   datasource:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}

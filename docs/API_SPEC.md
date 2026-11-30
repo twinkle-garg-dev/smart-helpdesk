@@ -31,6 +31,25 @@ resource existence is not leaked.
 | POST | `/tickets/{id}/reopen` | `{ reason }` | From `auto_resolved` or `resolved` → `assigned` |
 | POST | `/tickets/{id}/review` | `{ stars, comment? }` | Only when `resolved`; sets status `closed` |
 
+### As implemented in M1 (`POST /tickets`, `GET /tickets`, `GET /tickets/{id}`)
+- **Customers only.** A staff token gets `403 FORBIDDEN` on these three endpoints until the staff
+  views arrive in M8.
+- **`POST /tickets` body:** `{ "title": 3-200 chars, "description": 10-5000 chars }`, trimmed before
+  validation. Any other field (including `tenant_id`, `created_by`, `status`) is ignored. Responds `201`
+  with a `Location` header. It does not write to the outbox yet (that is M3).
+- **Customer ticket response:** `id, title, description, status, priority, created_at, updated_at,
+  resolved_at`. Never `ai_summary`, `ai_suggested_reply`, `ai_confidence`, `resolved_by`, `team_id`,
+  `assigned_to`, `sla_due_at`. `priority` is null until the AI analyses the ticket.
+- **`GET /tickets`:** the caller's own tickets, newest first (`created_at DESC, id DESC`), soft-deleted
+  ones excluded. `status` filters by one ticket status (lower case, e.g. `open`); an unknown value is a
+  `400 VALIDATION_ERROR`.
+- **Pagination:** `limit` defaults to 20 and is capped at 100 (a larger value is lowered to 100);
+  `limit < 1` is `400 INVALID_LIMIT`. `cursor` is the opaque `next_cursor` of the previous page; a value that
+  is not a cursor is `400 INVALID_CURSOR`. `next_cursor` is `null` on the last page. A cursor never widens
+  access: every page still filters by the caller's tenant and user.
+- **`GET /tickets/{id}`:** another user's ticket, another tenant's ticket, a soft-deleted ticket and a
+  missing ticket all return the same `404 TICKET_NOT_FOUND`. A malformed id is `400 VALIDATION_ERROR`.
+
 ## Staff
 | Method | Path | Body | Notes |
 |---|---|---|---|

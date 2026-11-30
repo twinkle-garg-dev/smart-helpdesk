@@ -29,7 +29,7 @@ import java.util.UUID;
  * local port (the app under test fetches it exactly as it would from Supabase) and mints tokens.
  * Because the real JwtDecoder bean is used, these tests also cover the production configuration.
  */
-final class JwtTestSupport {
+public final class JwtTestSupport {
 
     static final String ISSUER = "http://test-issuer";   // matches application-test.yml
     static final String AUDIENCE = "authenticated";
@@ -42,16 +42,16 @@ final class JwtTestSupport {
     private JwtTestSupport() {
     }
 
-    static String jwksUrl() {
+    public static String jwksUrl() {
         return "http://127.0.0.1:" + JWKS_SERVER.getAddress().getPort() + "/jwks";
     }
 
     /** A token Supabase would issue to a customer, valid for an hour. Adjust it with the builder methods. */
-    static Token token() {
+    public static Token token() {
         return new Token();
     }
 
-    static final class Token {
+    public static final class Token {
         private final Map<String, Object> claims = new LinkedHashMap<>();
         private ECKey signingKey = SIGNING_KEY;
 
@@ -67,40 +67,40 @@ final class JwtTestSupport {
             claims.put("exp", now + 3600);
         }
 
-        Token claim(String name, Object value) {
+        public Token claim(String name, Object value) {
             claims.put(name, value);
             return this;
         }
 
-        Token without(String name) {
+        public Token without(String name) {
             claims.remove(name);
             return this;
         }
 
-        Token staff() {
+        public Token staff() {
             return claim("user_type", "staff");
         }
 
         /** Expired, beyond the decoder's 60 second clock-skew allowance. */
-        Token expiredAgo(Duration age) {
+        public Token expiredAgo(Duration age) {
             return claim("exp", Instant.now().minus(age).getEpochSecond());
         }
 
-        Token signedByOtherKey() {
+        public Token signedByOtherKey() {
             this.signingKey = OTHER_KEY;
             return this;
         }
 
-        UUID userId() {
+        public UUID userId() {
             return UUID.fromString((String) claims.get("sub"));
         }
 
-        UUID tenantId() {
+        public UUID tenantId() {
             return UUID.fromString((String) claims.get("tenant_id"));
         }
 
         /** A correctly formed ES256 token (the only kind the service accepts). */
-        String es256() {
+        public String es256() {
             try {
                 SignedJWT jwt = new SignedJWT(
                         new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(KID).build(), claimsSet());
@@ -112,7 +112,7 @@ final class JwtTestSupport {
         }
 
         /** HS256 is what Supabase's public anon / service_role keys use; the service must refuse it. */
-        String hs256() {
+        public String hs256() {
             try {
                 byte[] secret = new byte[32];
                 new SecureRandom().nextBytes(secret);
@@ -126,7 +126,7 @@ final class JwtTestSupport {
         }
 
         /** An unsigned token ("alg": "none"). */
-        String unsigned() {
+        public String unsigned() {
             return new PlainJWT(claimsSet()).serialize();
         }
 
