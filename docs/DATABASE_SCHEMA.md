@@ -161,7 +161,16 @@ computed with queries. Phase 2 may add a materialized view or Redis counters.
 - Trigger on `auth.users` insert → create `profiles` row (`user_type = 'customer'`,
   `tenant_id` from `raw_user_meta_data.tenant_slug`; sign-up rejected if the slug is unknown).
 - Custom Access Token Hook → add `tenant_id` and `user_type` claims from `profiles`.
-- RLS on `profiles`: a user can read only their own row.
+
+## Row Level Security (Flyway migration `V5`, ADR-018)
+- RLS is enabled on **every** table in `public`, with **no policies**. The one exception is
+  Flyway's own `flyway_schema_history` (migration names and checksums only, no tenant data): it
+  cannot be altered from inside a migration because Flyway holds a lock on it. Supabase's REST API (`/rest/v1`) therefore returns nothing to anyone using the anon
+  key. Ticket Service connects as `postgres`, which bypasses RLS, and enforces tenant isolation in code.
+- It lives in Flyway, not in `supabase/migrations/`: Supabase migrations run before Flyway, when the
+  tables do not exist yet.
+- Every new table needs `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` in its migration;
+  `RlsEnabledTest` fails the build otherwise.
 
 ## Other services' stores
 

@@ -52,3 +52,14 @@ the raw API key), atomic Lua INCR + EXPIRE; 429 with `Retry-After` and `X-RateLi
 
 **ADR-017 Email copied into profiles.** Ticket Service needs the customer's email to put
 in `notification.send` events. Copied once at sign-up by the profile trigger.
+
+**ADR-018 RLS on every table, no policies, in Flyway.** Context: Supabase exposes `public`
+tables through an automatic REST API callable with the public anon key; tested locally, it
+returned `profiles`, `tenants` and `teams` rows. The UI never reads tables (golden rule 2), so
+that path is not needed. Decision: enable RLS on all `public` tables with no policies (deny by
+default); Ticket Service connects as `postgres`, bypasses RLS, and enforces `tenant_id` in code.
+Done in Flyway `V5` rather than a Supabase CLI migration, because Supabase migrations run before
+Flyway and the tables do not exist yet. `RlsEnabledTest` fails if a new table lacks RLS.
+Exception: `flyway_schema_history` (no tenant data; a migration cannot alter it, Flyway holds a lock).
+Alternative considered: removing `public` from `api.schemas` (kept as an easy extra layer).
+Consequence: if the UI ever needs direct reads, add narrow policies explicitly.

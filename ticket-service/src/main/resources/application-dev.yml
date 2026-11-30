@@ -1,0 +1,15 @@
+# Local development against `supabase start`. The defaults below are the well-known LOCAL Supabase
+# credentials (not secrets). Override with env vars for anything else.
+app:
+  security:
+    jwks-url: ${SUPABASE_JWKS_URL:http://127.0.0.1:54321/auth/v1/.well-known/jwks.json}
+    issuer: ${SUPABASE_JWT_ISSUER:http://127.0.0.1:54321/auth/v1}
+
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:54322/postgres}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+  flyway:
+    # db/seed holds the dev-only seed (tenants, teams, categories, staff). Never add it outside dev.
+    locations: classpath:db/migration,classpath:db/seed

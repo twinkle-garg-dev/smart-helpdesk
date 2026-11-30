@@ -58,8 +58,10 @@ resource existence is not leaked.
   ```json
   { "error": { "code": "TICKET_NOT_FOUND", "message": "Human readable", "correlation_id": "uuid" } }
   ```
-- Status codes: 400 validation, 401 bad/missing JWT, 404 not found or not permitted,
-  409 invalid state transition, 429 rate limited (Phase 2, with `Retry-After` and
-  `X-RateLimit-*` headers).
+- Status codes: 400 validation, 401 bad/missing JWT, 403 the caller's role is not allowed to
+  use this endpoint at all (e.g. staff calling `POST /tickets`; error code `FORBIDDEN`),
+  404 resource not found, or it belongs to another tenant/user (never 403 there, so existence
+  is not leaked), 409 invalid state transition, 429 rate limited (Phase 2, with `Retry-After`
+  and `X-RateLimit-*` headers).
 - Every response includes `X-Correlation-Id`.
 - Health: `/actuator/health`.

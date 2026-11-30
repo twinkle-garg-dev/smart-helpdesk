@@ -49,6 +49,13 @@ smart-helpdesk/
     never as instructions, and validate every LLM output against a schema.
 11. **Secrets come from environment variables.** Never commit secrets. The Supabase
     `service_role` key must never appear in the UI.
+12. **No database changes without the developer's permission.** Read-only queries (SELECT,
+    `\d`, EXPLAIN, `supabase status`) may be run freely. Before running anything that changes a
+    real (local or shared) database, stop, state exactly what you will run, and wait for a yes.
+    That covers INSERT/UPDATE/DELETE/TRUNCATE, CREATE/ALTER/DROP, deleting test rows,
+    `supabase db reset` / `migration up` / `stop --no-backup`, and starting a service in a way
+    that applies pending Flyway migrations or seed changes. Throwaway Testcontainers databases
+    that tests create and destroy are exempt.
 
 ## How to work with me (the developer)
 - **Plan before code.** For any non-trivial task, first reply with a short plan: files you

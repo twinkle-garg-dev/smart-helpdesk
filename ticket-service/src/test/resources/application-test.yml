@@ -1,0 +1,12 @@
+# Tests run against a throwaway PostgreSQL (Testcontainers), whose datasource is injected by
+# @ServiceConnection. It has no Supabase `auth` schema, so db/test-support creates a minimal stub.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/test-support
+
+app:
+  security:
+    # Overridden per test run with the address of a local JWKS server (see JwtTestSupport).
+    # The default is never called; it only lets contexts that do not verify tokens start.
+    jwks-url: http://127.0.0.1:1/never-called
+    issuer: http://test-issuer

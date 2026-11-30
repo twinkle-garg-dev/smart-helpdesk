@@ -33,3 +33,14 @@ First run may need: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 | ui | `npm start` | http://localhost:3000/api/health |
 
 Tests: `.\mvnw.cmd test` (Java), `uv run pytest` (ai-agent), `npm test` (ui).
+Ticket Service tests start a PostgreSQL container, so Docker must be running.
+
+## Database notes (Ticket Service)
+- Tables are created by Flyway when Ticket Service starts. Supabase's own migrations
+  (`supabase/migrations/`: sign-up trigger, token hook) are applied by `supabase start` on a fresh
+  database, or with `npx supabase migration up` on an existing one.
+- Sign-up only works after Ticket Service has started once (the trigger needs `tenants`/`profiles`).
+- Dev seed (2 tenants, teams, categories, 12 staff) loads automatically in the `dev` profile.
+  Staff login with password `password123`, e.g. `payments.admin@shopkart.test`.
+- `supabase db reset` wipes the whole local database (Flyway tables too). It never runs by itself;
+  `supabase stop` keeps your data.
