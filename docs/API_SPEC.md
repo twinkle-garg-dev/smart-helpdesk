@@ -63,7 +63,7 @@ resource existence is not leaked.
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/categories` | Active categories of the caller's tenant |
-| GET | `/me` | Profile, user_type and team memberships |
+| GET | `/me` | Profile, user_type and tenant. M2: `{ user_id, email, first_name, last_name, user_type, tenant: { id, slug, name } }` for customers and staff; `404 PROFILE_NOT_FOUND` if the token's user and tenant have no matching profile. Team memberships (staff) are added in M8. |
 
 ## Internal (service-to-service)
 | Method | Path | Notes |

@@ -30,7 +30,10 @@ First run may need: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 | ticket-service | `.\mvnw.cmd spring-boot:run` | http://localhost:8080/actuator/health |
 | notification-service | `.\mvnw.cmd spring-boot:run` | http://localhost:8081/actuator/health |
 | ai-agent | `uv sync` once, then `uv run uvicorn ai_agent.main:app --port 8000` | http://localhost:8000/health |
-| ui | `npm start` | http://localhost:3000/api/health |
+| ui | `npm install` once, then `npm run dev` (needs `ui/.env.local`, copy from `ui/.env.example`) | http://localhost:3000/api/health |
+
+The UI portal for a company is `/{tenant_slug}`, e.g. http://localhost:3000/shopkart (needs Supabase and
+ticket-service running).
 
 Tests: `.\mvnw.cmd test` (Java), `uv run pytest` (ai-agent), `npm test` (ui).
 Ticket Service tests start a PostgreSQL container, so Docker must be running.

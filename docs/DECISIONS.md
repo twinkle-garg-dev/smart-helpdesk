@@ -63,3 +63,15 @@ Flyway and the tables do not exist yet. `RlsEnabledTest` fails if a new table la
 Exception: `flyway_schema_history` (no tenant data; a migration cannot alter it, Flyway holds a lock).
 Alternative considered: removing `public` from `api.schemas` (kept as an easy extra layer).
 Consequence: if the UI ever needs direct reads, add narrow policies explicitly.
+
+**ADR-019 UI: Next.js, backend calls from the Next.js server.** Context: M2 needs login, sign-up and ticket
+screens on `/{tenant_slug}`. Decision: Next.js (App Router) with Tailwind. Supabase auth runs through Server
+Actions and `@supabase/ssr` cookies; pages and actions call the Ticket Service from the Next.js server with the
+user's access token. The browser never calls Supabase or the Ticket Service, so no CORS is needed and the
+Supabase URL, anon key and Ticket Service address are plain server env vars (no `NEXT_PUBLIC_`). Also:
+`cacheComponents` / `partialPrefetching` (on by default in create-next-app 16.4) are switched off, because every
+page depends on the user's cookies and there is nothing to prerender or share. `GET /me` was added to the Ticket
+Service so the UI can show the tenant name and notice a user on another company's portal URL. Alternative
+considered: the browser calling the Ticket Service directly (needs CORS, token in browser JavaScript).
+Consequence: pages render on the server per request; a Phase 2 API gateway sits between the Next.js server and
+the Ticket Service without changing the UI.
