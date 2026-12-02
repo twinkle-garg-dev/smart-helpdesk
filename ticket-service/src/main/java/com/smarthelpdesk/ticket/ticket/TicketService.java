@@ -23,20 +23,37 @@ public class TicketService {
     static final int MAX_LIMIT = 100;
 
     private final TicketRepository tickets;
+    private final TicketEventDataRepository eventData;
+    private final TicketCreatedEvents createdEvents;
 
-    public TicketService(TicketRepository tickets) {
+    public TicketService(TicketRepository tickets, TicketEventDataRepository eventData, TicketCreatedEvents createdEvents) {
         this.tickets = tickets;
+        this.eventData = eventData;
+        this.createdEvents = createdEvents;
     }
 
     /**
-     * Creates an 'open' ticket owned by the caller. tenant and owner come from {@link CurrentUser} (the JWT).
-     * The ticket.created / notification.send events are written to the outbox from M3, not here.
+     * Creates an 'open' ticket owned by the caller; tenant and owner come from {@link CurrentUser} (the JWT).
+     *
+     * In the SAME transaction it writes two outbox rows (ticket.created and a notification.send
+     * acknowledgement), so either the ticket and both events are saved, or nothing is (ADR-007). Kafka is not
+     * touched here: the outbox relay publishes the rows later, so ticket creation works while Kafka is down.
+     *
+     * @param correlationId the id of the request, carried into both events
      */
     @Transactional
-    public Ticket create(CurrentUser user, CreateTicketRequest request) {
+    public Ticket create(CurrentUser user, CreateTicketRequest request, UUID correlationId) {
         Permissions.requireCustomer(user);
-        return tickets.saveAndFlush(
+
+        // Read first: a token whose tenant does not match the user's profile is rejected before anything is written.
+        var customer = eventData.findCustomer(user.userId(), user.tenantId())
+                .orElseThrow(() -> new ResourceNotFoundException("PROFILE_NOT_FOUND", "Profile not found"));
+        var categories = eventData.findActiveCategories(user.tenantId());
+
+        Ticket ticket = tickets.saveAndFlush(
                 Ticket.open(user.tenantId(), user.userId(), request.title(), request.description()));
+        createdEvents.record(ticket, customer, categories, correlationId);
+        return ticket;
     }
 
     /** The caller's own tickets, newest first, one page at a time. */

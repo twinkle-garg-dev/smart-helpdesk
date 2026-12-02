@@ -6,6 +6,8 @@ app:
     issuer: ${SUPABASE_JWT_ISSUER:http://127.0.0.1:54321/auth/v1}
 
 spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:54322/postgres}
     username: ${DATABASE_USERNAME:postgres}

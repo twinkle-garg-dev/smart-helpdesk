@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.smarthelpdesk.ticket.PostgresTestConfig;
+import com.smarthelpdesk.testsupport.PostgresTestConfig;
 import com.smarthelpdesk.ticket.auth.JwtTestSupport;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

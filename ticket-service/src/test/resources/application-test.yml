@@ -3,6 +3,22 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/test-support
+  kafka:
+    # Overridden by @ServiceConnection in tests that start a Kafka container. The default is never reached.
+    bootstrap-servers: localhost:1
+    producer:
+      properties:
+        # Shorter than production so an outage test finishes quickly.
+        max.block.ms: 3000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 6000
+
+outbox:
+  relay:
+    # The scheduler is OFF by default in tests: most tests create tickets, which leaves outbox rows, and a
+    # running relay would keep trying to reach a Kafka that is not there. Relay tests switch it on themselves
+    # or call OutboxPublisher directly.
+    enabled: false
 
 app:
   security:

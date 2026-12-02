@@ -1,5 +1,7 @@
 package com.smarthelpdesk.ticket;
 
+import com.smarthelpdesk.testsupport.PostgresTestConfig;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;

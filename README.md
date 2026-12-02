@@ -24,6 +24,10 @@ First run may need: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 `supabase start` prints the anon and service_role keys. Put them in local `.env` files only.
 
+`dev-up.ps1` also runs the one-shot `kafka-init` job, which creates the Kafka topics of `docs/EVENTS.md`
+(`ticket.created` 6 partitions, `ticket.analyzed` 6, `notification.send` 3, and a `.dlq` topic each with 1).
+List them: `docker exec helpdesk-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list`.
+
 ## Start the services (one terminal each)
 | Service | Command (from its folder) | Health check |
 |---|---|---|
@@ -34,6 +38,18 @@ First run may need: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 The UI portal for a company is `/{tenant_slug}`, e.g. http://localhost:3000/shopkart (needs Supabase and
 ticket-service running).
+
+## Seeing events in Kafka (Ticket Service)
+Creating a ticket writes `ticket.created` and `notification.send` to the `outbox` table; the relay inside
+ticket-service publishes them to Kafka within about a second (if Kafka is down it keeps retrying, and the
+ticket is still created). Watch them:
+```powershell
+docker exec helpdesk-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ticket.created --from-beginning
+docker exec helpdesk-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic notification.send --from-beginning
+```
+Pending vs published rows: `select topic, published_at, attempts from outbox order by created_at;`
+Without Kafka running, ticket-service logs a retry warning every few seconds; set `OUTBOX_RELAY_ENABLED=false`
+to silence it (events just wait in the table).
 
 Tests: `.\mvnw.cmd test` (Java), `uv run pytest` (ai-agent), `npm test` (ui).
 Ticket Service tests start a PostgreSQL container, so Docker must be running.

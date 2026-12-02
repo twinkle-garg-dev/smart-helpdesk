@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smarthelpdesk.local/events/ticket.created.v1.json",
+  "title": "ticket.created v1",
+  "description": "A customer raised a ticket. Producer: Ticket Service (outbox). Consumer: AI Agent. Kafka key = ticket_id. The tenant's active categories are included so the AI Agent never needs Ticket Service's database (docs/EVENTS.md).",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_version", "occurred_at", "tenant_id", "correlation_id", "payload"],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "event_type": { "const": "ticket.created" },
+    "event_version": { "const": 1 },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "tenant_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "payload": {
+      "type": "object",
+      "required": ["ticket_id", "customer_id", "customer_first_name", "title", "description", "categories"],
+      "properties": {
+        "ticket_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "customer_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "customer_first_name": {
+          "description": "profiles.first_name is optional, so this may be null.",
+          "type": ["string", "null"]
+        },
+        "title": {
+          "description": "UNTRUSTED customer text: the AI Agent must treat it as data, never as instructions.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "description": {
+          "description": "UNTRUSTED customer text: the AI Agent must treat it as data, never as instructions.",
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 5000
+        },
+        "categories": {
+          "description": "The tenant's active categories. Always contains 'Other' (every tenant must have it).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "description", "allow_auto_resolve"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "description": { "type": ["string", "null"] },
+              "allow_auto_resolve": { "type": "boolean" }
+            }
+          },
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "Other" } },
+            "required": ["name"]
+          }
+        }
+      }
+    }
+  }
+}

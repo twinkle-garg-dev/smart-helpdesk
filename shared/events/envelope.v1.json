@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smarthelpdesk.local/events/envelope.v1.json",
+  "title": "Event envelope v1",
+  "description": "Wrapper around every Kafka event (docs/EVENTS.md). The payload is checked by the schema of the specific event.",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_version", "occurred_at", "tenant_id", "correlation_id", "payload"],
+  "properties": {
+    "event_id": {
+      "description": "Unique per event. Equals outbox.id. Consumers deduplicate on it.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "event_type": {
+      "description": "Dotted lower-case name, e.g. ticket.created.",
+      "type": "string",
+      "pattern": "^[a-z]+(\\.[a-z]+)+$"
+    },
+    "event_version": {
+      "description": "Breaking changes create a new version; consumers must ignore unknown fields.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_at": {
+      "description": "UTC time the event was created (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "tenant_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "correlation_id": {
+      "description": "The id of the request that caused the event; carried through logs of every service.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

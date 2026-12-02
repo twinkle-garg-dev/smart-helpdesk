@@ -64,6 +64,25 @@ Exception: `flyway_schema_history` (no tenant data; a migration cannot alter it,
 Alternative considered: removing `public` from `api.schemas` (kept as an easy extra layer).
 Consequence: if the UI ever needs direct reads, add narrow policies explicitly.
 
+**ADR-020 Outbox relay: polling, at-least-once, one instance.** Context: ADR-007 puts events in an `outbox`
+table in the same transaction as the ticket; something must publish them to Kafka. Decision: a scheduled poller
+(`OutboxRelay`, every 500 ms) calls `OutboxPublisher`, which takes the oldest unpublished rows (batch 50), sends
+each to Kafka with the ticket id as key and `acks=all`, waits for the confirmation, and only then sets
+`published_at`. Reading, sending and marking are three separate steps, so Kafka is never called inside a database
+transaction and a dead broker cannot hold one open. A failure (Kafka down, timeout) increments `attempts` and
+**stops the poll**, so a later row can never overtake an earlier one; the row is retried on the next poll.
+Consequences: (1) **no loss**: a row stays pending until Kafka confirmed it, also across a service restart (proven
+by `OutboxRelayRestartTest`); (2) **at-least-once**: a crash after Kafka confirmed but before the row was marked
+sends the event again with the same `event_id` (= outbox row id), so every consumer must deduplicate on it (golden
+rule 7); (3) **ordering** per ticket is kept by the key, and rows are read by `created_at, id`, but `created_at` is
+the transaction start time, so two transactions that overlap could in theory publish out of commit order (events
+of one ticket are written in one transaction, so this does not affect ticket-level order); (4) **one relay
+instance** is assumed; running several would need `FOR UPDATE SKIP LOCKED` (Phase 2, with horizontal scaling);
+(5) a head-of-line failure blocks everything behind it until Kafka recovers, and published rows are never deleted;
+retry backoff, DLQ handling and clean-up are Phase 2 (ROADMAP). Alternatives considered: change data capture
+(Debezium: more moving parts for a learning project) and publishing straight after commit (loses events if the
+process dies in between, the dual-write problem ADR-007 exists to avoid).
+
 **ADR-019 UI: Next.js, backend calls from the Next.js server.** Context: M2 needs login, sign-up and ticket
 screens on `/{tenant_slug}`. Decision: Next.js (App Router) with Tailwind. Supabase auth runs through Server
 Actions and `@supabase/ssr` cookies; pages and actions call the Ticket Service from the Next.js server with the

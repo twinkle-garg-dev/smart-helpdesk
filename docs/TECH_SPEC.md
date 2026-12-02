@@ -103,7 +103,9 @@ Notification Service stores every notification in MongoDB and delivers it (Phase
 list + email logged to console; Phase 2: real email provider, WebSocket/SSE push).
 
 ## 9. Resilience
-- Transactional outbox in Ticket Service (DECISIONS ADR-007).
+- Transactional outbox in Ticket Service (DECISIONS ADR-007). The relay that publishes it to Kafka polls the
+  `outbox` table, retries until Kafka confirms, and survives restarts (ADR-020). Ticket creation does not wait for
+  Kafka, so tickets are accepted while Kafka is down; their events are published when it returns.
 - Idempotent consumers keyed on `event_id`.
 - Retries with exponential backoff, then DLQ topic.
 - Circuit breakers around: LLM API (AI Agent), Ticket Service internal API (AI Agent),

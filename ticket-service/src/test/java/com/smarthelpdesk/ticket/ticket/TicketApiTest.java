@@ -6,7 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.smarthelpdesk.ticket.PostgresTestConfig;
+import com.smarthelpdesk.testsupport.PostgresTestConfig;
 import com.smarthelpdesk.ticket.auth.JwtTestSupport;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -66,9 +66,11 @@ class TicketApiTest {
 
     @BeforeEach
     void seedPeople() {
-        jdbc.execute("TRUNCATE tickets, categories, team_members, teams, profiles, tenants, auth.users CASCADE");
+        jdbc.execute("TRUNCATE outbox, tickets, categories, team_members, teams, profiles, tenants, auth.users CASCADE");
         tenantA = insertTenant("shopkart");
         tenantB = insertTenant("abc-college");
+        insertOtherCategory(tenantA);   // every tenant must have one; creating a ticket needs it for its event
+        insertOtherCategory(tenantB);
         riya = insertUser(tenantA, "customer");
         arjun = insertUser(tenantA, "customer");
         meera = insertUser(tenantB, "customer");
@@ -458,6 +460,13 @@ class TicketApiTest {
     private int ticketCount() {
         Integer count = jdbc.queryForObject("SELECT count(*) FROM tickets", Integer.class);
         return count == null ? 0 : count;
+    }
+
+    private void insertOtherCategory(UUID tenant) {
+        UUID team = UUID.randomUUID();
+        jdbc.update("INSERT INTO teams (id, tenant_id, name) VALUES (?, ?, 'General')", team, tenant);
+        jdbc.update("INSERT INTO categories (tenant_id, team_id, name, description, sla_hours, allow_auto_resolve)"
+                + " VALUES (?, ?, 'Other', 'Anything else', 48, false)", tenant, team);
     }
 
     private UUID insertTenant(String slug) {

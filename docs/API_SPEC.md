@@ -36,7 +36,11 @@ resource existence is not leaked.
   views arrive in M8.
 - **`POST /tickets` body:** `{ "title": 3-200 chars, "description": 10-5000 chars }`, trimmed before
   validation. Any other field (including `tenant_id`, `created_by`, `status`) is ignored. Responds `201`
-  with a `Location` header. It does not write to the outbox yet (that is M3).
+  with a `Location` header. In the SAME database transaction it writes two outbox rows: `ticket.created`
+  and a `notification.send` of type `ticket_acknowledged` (carrying the request's correlation id). If the
+  ticket or either event cannot be saved, nothing is saved and the response is `500`. It never waits for
+  Kafka, so it works while Kafka is down. `404 PROFILE_NOT_FOUND` if the token's user and tenant have no
+  matching profile.
 - **Customer ticket response:** `id, title, description, status, priority, created_at, updated_at,
   resolved_at`. Never `ai_summary`, `ai_suggested_reply`, `ai_confidence`, `resolved_by`, `team_id`,
   `assigned_to`, `sla_due_at`. `priority` is null until the AI analyses the ticket.

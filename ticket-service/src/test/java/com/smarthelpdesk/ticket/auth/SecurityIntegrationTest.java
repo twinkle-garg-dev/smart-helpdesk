@@ -6,7 +6,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.smarthelpdesk.ticket.PostgresTestConfig;
+import com.smarthelpdesk.testsupport.PostgresTestConfig;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.stream.Stream;

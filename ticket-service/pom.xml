@@ -45,6 +45,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
+    <!-- Kafka producer for the outbox relay (version managed by Spring Boot) -->
+    <dependency>
+      <groupId>org.springframework.kafka</groupId>
+      <artifactId>spring-kafka</artifactId>
+    </dependency>
     <!-- Spring Security as an OAuth2 resource server: verifies Supabase JWTs (signature via JWKS) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -77,6 +82,14 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-testcontainers</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Checks produced events against the JSON Schemas in shared/events (the contract, golden rule 5).
+         1.5.x uses Jackson 2, like Spring Boot 3.5; 2.x/3.x need Jackson 3. -->
+    <dependency>
+      <groupId>com.networknt</groupId>
+      <artifactId>json-schema-validator</artifactId>
+      <version>1.5.9</version>
       <scope>test</scope>
     </dependency>
     <dependency>

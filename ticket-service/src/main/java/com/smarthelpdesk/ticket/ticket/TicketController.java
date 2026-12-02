@@ -1,9 +1,11 @@
 package com.smarthelpdesk.ticket.ticket;
 
 import com.smarthelpdesk.ticket.auth.CurrentUser;
+import com.smarthelpdesk.ticket.common.CorrelationIdFilter;
 import com.smarthelpdesk.ticket.common.CursorPage;
 import com.smarthelpdesk.ticket.ticket.dto.CreateTicketRequest;
 import com.smarthelpdesk.ticket.ticket.dto.TicketResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -30,8 +32,9 @@ class TicketController {
 
     @PostMapping
     ResponseEntity<TicketResponse> create(@AuthenticationPrincipal CurrentUser user,
-                                          @Valid @RequestBody CreateTicketRequest request) {
-        Ticket ticket = service.create(user, request);
+                                          @Valid @RequestBody CreateTicketRequest request,
+                                          HttpServletRequest http) {
+        Ticket ticket = service.create(user, request, CorrelationIdFilter.uuidOf(http));
         return ResponseEntity
                 .created(URI.create("/api/v1/tickets/" + ticket.getId()))
                 .body(TicketResponse.from(ticket));

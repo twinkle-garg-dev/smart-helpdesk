@@ -39,6 +39,33 @@ services:
     restart: unless-stopped
     networks: [helpdesk-net]
 
+  # One-shot job: creates the topics of docs/EVENTS.md with the partition counts given there, then exits.
+  # Kafka's auto-create would make 1-partition topics, which would cap the AI Agent's parallelism (ADR-002).
+  # Safe to run again: --if-not-exists skips topics that exist (it does not change their partition count).
+  kafka-init:
+    image: apache/kafka:3.9.0
+    container_name: helpdesk-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        create() {
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists \
+            --topic "$$1" --partitions "$$2" --replication-factor 1
+        }
+        create ticket.created        6
+        create ticket.analyzed       6
+        create notification.send     3
+        create ticket.created.dlq    1
+        create ticket.analyzed.dlq   1
+        create notification.send.dlq 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
+    restart: "no"
+    networks: [helpdesk-net]
+
   redis:
     image: redis:7.4.1-alpine
     container_name: helpdesk-redis

@@ -51,4 +51,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         Object id = request.getAttribute(ATTRIBUTE);
         return id != null ? id.toString() : UUID.randomUUID().toString();
     }
+
+    /** Same id as {@link #of}, as a UUID: it always is one (see resolve), which events require. */
+    public static UUID uuidOf(HttpServletRequest request) {
+        return UUID.fromString(of(request));
+    }
 }

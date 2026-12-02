@@ -28,6 +28,9 @@ JSON Schemas live in `shared/events/`. Any change here must be mirrored there.
 | `ticket.analyzed.dlq` | Ticket Service | none | 1 |
 | `notification.send.dlq` | Notification Service | none | 1 |
 
+Topics are created by the `kafka-init` job in `docker-compose.yml` with the partition counts above
+(Kafka's auto-create would make 1-partition topics, which would cap the AI Agent's parallelism).
+
 ## ticket.created (v1)
 ```json
 {
@@ -43,6 +46,10 @@ JSON Schemas live in `shared/events/`. Any change here must be mirrored there.
 }
 ```
 The tenant's active categories are included so the AI Agent never needs Ticket Service's DB.
+- `categories` always contains `Other` (every tenant must have it); the schema enforces it.
+- `customer_first_name` may be `null` (`profiles.first_name` is optional) and so may a category's
+  `description`. A nullable field is still required: it is present with the value `null`.
+- `title` and `description` are untrusted customer text: the AI Agent treats them as data.
 
 ## ticket.analyzed (v1)
 ```json
@@ -80,3 +87,5 @@ The tenant's active categories are included so the AI Agent never needs Ticket S
 ```
 `notification_type`: `ticket_acknowledged` | `ai_replied` | `staff_replied` | `ticket_resolved`.
 Recipient details travel inside the event, so Notification Service never looks up users.
+`first_name` may be `null`. `channels` has at least one entry, without repeats (`in_app`, `email`).
+Until M7 the only type Ticket Service produces is `ticket_acknowledged` (when a ticket is created).

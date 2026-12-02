@@ -23,13 +23,17 @@ if (Get-Command supabase -ErrorAction SilentlyContinue) {
 docker compose up -d --wait
 if ($LASTEXITCODE -ne 0) { Write-Error "docker compose failed"; exit 1 }
 
+# --wait does not wait for the one-shot kafka-init job (it creates the Kafka topics), so wait for it here.
+$topicExit = docker wait helpdesk-kafka-init
+if ($topicExit -ne "0") { Write-Error "kafka-init failed to create the topics (exit $topicExit). See: docker logs helpdesk-kafka-init"; exit 1 }
+
 # 4. Local Supabase (its own set of containers). Prints the API URL and keys.
 & $supabase[0] $supabase[1..($supabase.Count - 1)] start
 if ($LASTEXITCODE -ne 0) { Write-Error "supabase start failed"; exit 1 }
 
 Write-Host ""
 Write-Host "Infrastructure is up:"
-Write-Host "  Kafka     localhost:9092"
+Write-Host "  Kafka     localhost:9092   (topics from docs/EVENTS.md created)"
 Write-Host "  Redis     localhost:6379"
 Write-Host "  MongoDB   localhost:27017"
 Write-Host "  Qdrant    http://localhost:6333"
